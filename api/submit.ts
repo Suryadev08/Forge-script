@@ -1,10 +1,26 @@
 import fetch from "node-fetch";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
+const ALLOWED_ORIGIN = "https://forge.dexmiq.com";
+
+function setCors(res: VercelResponse) {
+  res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+}
+
 export default async function handler(
   req: VercelRequest,
   res: VercelResponse
 ) {
+  // CORS preflight
+  if (req.method === "OPTIONS") {
+    setCors(res);
+    return res.status(204).end();
+  }
+
+  setCors(res);
+
   if (req.method !== "POST") {
     return res.status(405).json({ ok: false, error: "METHOD_NOT_ALLOWED" });
   }

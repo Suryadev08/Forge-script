@@ -1,24 +1,30 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import fetch from "node-fetch";
 
-const ALLOWED_ORIGIN = "https://forge.dexmiq.com";
+const ALLOWED_ORIGINS = [
+  "https://forge.dexmiq.com",
+];
 
-function setCors(res: VercelResponse) {
-  res.setHeader("Access-Control-Allow-Origin", ALLOWED_ORIGIN);
+function applyCors(req: VercelRequest, res: VercelResponse) {
+  const origin = req.headers.origin || "";
+  if (ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+  }
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Credentials", "true");
 }
 
 export default async function handler(
   req: VercelRequest,
   res: VercelResponse
 ) {
-  // --- CORS preflight ---
+  applyCors(req, res);
+
+  // ✅ PRE-FLIGHT
   if (req.method === "OPTIONS") {
-    setCors(res);
     return res.status(204).end();
   }
-
-  setCors(res);
 
   if (req.method !== "POST") {
     return res.status(405).json({ ok: false, error: "METHOD_NOT_ALLOWED" });
@@ -51,14 +57,13 @@ export default async function handler(
       data = JSON.parse(text);
     } catch {
       console.error("Apps Script returned non-JSON:", text);
-      return res.status(500).json({
+      return res.status(502).json({
         ok: false,
         error: "INVALID_APPS_SCRIPT_RESPONSE",
       });
     }
 
     return res.status(200).json(data);
-
   } catch (err: any) {
     console.error("Proxy error:", err);
     return res.status(500).json({
